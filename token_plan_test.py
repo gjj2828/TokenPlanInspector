@@ -203,7 +203,88 @@ class Statistics:
 
 class Reporter:
     """Generates final summary report."""
-    pass
+
+    def __init__(self, stats: Statistics, start_time: datetime, end_time: datetime):
+        self.stats = stats
+        self.start_time = start_time
+        self.end_time = end_time
+
+    def generate(self) -> str:
+        """Generate report text."""
+        duration = self.end_time - self.start_time
+        duration_str = self._format_duration(duration)
+
+        report = []
+        report.append("========== Token Plan Test Report ==========\n")
+
+        # Execution Summary
+        report.append("Execution Summary:")
+        report.append(f"  Start time: {self.start_time.strftime('%Y-%m-%d %H:%M:%S')}")
+        report.append(f"  Duration: {duration_str}")
+        report.append("")
+
+        # Request Statistics
+        report.append("Request Statistics:")
+        report.append(f"  Total requests: {self.stats.total_requests}")
+        report.append(f"  Successful: {self.stats.successful_requests}")
+        report.append(f"  Failed: {self.stats.failed_requests}")
+        report.append(f"  Success rate: {self.stats.get_success_rate():.1f}%")
+        report.append("")
+
+        # Token Consumption
+        report.append("Token Consumption:")
+        report.append(f"  Total input tokens: {self.stats.total_input_tokens:,}")
+        report.append(f"  Total output tokens: {self.stats.total_output_tokens:,}")
+        report.append(f"  Total tokens: {self.stats.get_total_tokens():,}")
+        report.append(f"  Avg tokens/request: {self.stats.get_avg_tokens_per_request():,.0f}")
+        report.append("")
+
+        # Latency
+        report.append("Latency:")
+        report.append(f"  Avg: {self.stats.get_avg_latency():.2f}s")
+        report.append(f"  Median: {self.stats.get_median_latency():.2f}s")
+        report.append(f"  P95: {self.stats.get_percentile_latency(95):.2f}s")
+        if self.stats.latencies:
+            report.append(f"  Min: {min(self.stats.latencies):.2f}s")
+            report.append(f"  Max: {max(self.stats.latencies):.2f}s")
+        report.append("")
+
+        # Error Distribution
+        if self.stats.error_codes:
+            report.append("Error Distribution:")
+            for code, count in sorted(self.stats.error_codes.items()):
+                report.append(f"  {code}: {count} times")
+            report.append("")
+
+        # First Error
+        if self.stats.first_error_request_id:
+            report.append("First Error:")
+            details = self.stats.first_error_details
+            report.append(f"  Request #{details['request_id']}: {details['status_code']} - {details['message']}")
+            report.append("")
+
+        report.append("========== End of Report ==========")
+
+        return "\n".join(report)
+
+    def print(self):
+        """Print report to console."""
+        print(self.generate())
+
+    @staticmethod
+    def _format_duration(td) -> str:
+        """Format timedelta as readable string."""
+        total_seconds = int(td.total_seconds())
+        hours = total_seconds // 3600
+        minutes = (total_seconds % 3600) // 60
+        seconds = total_seconds % 60
+
+        if hours > 0:
+            return f"{hours}h {minutes}m {seconds}s"
+        elif minutes > 0:
+            return f"{minutes}m {seconds}s"
+        else:
+            return f"{seconds}s"
 
 
 class LoadTester:
