@@ -60,6 +60,16 @@ class PromptGenerator:
         "Generate marketing copy and advertising campaigns for brands.",
         "Write detailed architectural design patterns for large systems.",
         "Compose career guidance and professional development resources.",
+        "Write comprehensive cybersecurity threat analysis reports.",
+        "Create detailed blockchain architecture documentation.",
+        "Compose original poetry collections on modern themes.",
+        "Generate comparative analysis of cloud computing platforms.",
+        "Write detailed DevOps implementation strategies.",
+        "Create comprehensive API testing frameworks and documentation.",
+        "Compose critical analysis of emerging programming languages.",
+        "Generate detailed machine learning model evaluation reports.",
+        "Write comprehensive database optimization guidelines.",
+        "Create detailed microservices architecture case studies.",
     ]
 
     def select(self, index: int) -> str:
