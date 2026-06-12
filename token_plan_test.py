@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
 """Token Plan Limit Test Tool - Test token quota limits via continuous API calls."""
 
-import argparse
 import sys
+
+# Check Python version
+if sys.version_info < (3, 8):
+    print("Error: Python 3.8+ required")
+    sys.exit(1)
+
+import argparse
 from datetime import datetime
 from typing import Optional
 import os
