@@ -1,5 +1,26 @@
 #!/usr/bin/env python3
-"""Token Plan Limit Test Tool - Test token quota limits via continuous API calls."""
+"""
+Token Plan Limit Test Tool - Test token quota limits via continuous API calls.
+
+Usage:
+    python token_plan_test.py pregen --out ./inputs --count 1000 --tokens 100000
+    python token_plan_test.py run --inputs ./inputs --max 100 --model MiniMax-M2.7
+
+Requirements:
+    - Python 3.8+
+    - anthropic >= 0.9.0
+    - MINIMAX_AUTH_TOKEN environment variable or --auth-token parameter
+
+Examples:
+    # Generate 1000 test files
+    python token_plan_test.py pregen --out ./inputs --count 1000
+
+    # Run 100 requests
+    python token_plan_test.py run --inputs ./inputs --max 100
+
+    # With custom model
+    python token_plan_test.py run --inputs ./inputs --max 50 --model MiniMax-M3
+"""
 
 import sys
 
