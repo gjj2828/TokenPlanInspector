@@ -13,7 +13,7 @@
 | 章节 | 文档 | 描述 |
 |------|------|------|
 | §1 | [架构设计](./2026-06-12-token-plan-section1-architecture.md) | 总体架构、子命令划分、内部模块组织 |
-| §2 | [预生成模块](./2026-06-12-token-plan-pregen-section2-design.md) | 输入文本生成、LLM 轮换策略、token 估算 |
+| §2 | [预生成模块](./2026-06-12-token-plan-section2-pregen.md) | 输入文本生成、LLM 轮换策略、token 估算 |
 | §3 | [压测运行模块](./2026-06-12-token-plan-section3-loadtest.md) | 主循环结构、API 调用封装、输入轮换、实时输出 |
 | §4 | [统计与报告模块](./2026-06-12-token-plan-section4-reporting.md) | 统计指标收集、聚合计算、汇总报告格式 |
 | §5 | [错误处理与重试](./2026-06-12-token-plan-section5-errorhandling.md) | 错误分类、捕获机制、持续运行策略 |
