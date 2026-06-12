@@ -289,7 +289,61 @@ class Reporter:
 
 class LoadTester:
     """Main load testing loop."""
-    pass
+
+    def __init__(self, api_client: APIClient, stats: Statistics):
+        self.api_client = api_client
+        self.stats = stats
+
+    def run(self, input_dir: str, max_requests: int):
+        """Execute load test."""
+        input_path = Path(input_dir)
+
+        # List all input files
+        input_files = sorted(input_path.glob("input_*.txt"))
+
+        if not input_files:
+            print(f"Error: No input files found in {input_dir}")
+            return False
+
+        print(f"Found {len(input_files)} input files")
+        print(f"Starting load test with max {max_requests} requests\n")
+
+        for request_id in range(1, max_requests + 1):
+            # Rotate through input files
+            file_index = (request_id - 1) % len(input_files)
+            input_file = input_files[file_index]
+
+            # Read content
+            content = input_file.read_text(encoding='utf-8')
+
+            # Call API
+            result = self.api_client.call(content)
+
+            # Record result
+            if result['status_code'] == 200:
+                self.stats.record_success(
+                    input_tokens=result['input_tokens'],
+                    output_tokens=result['output_tokens'],
+                    latency=result['latency']
+                )
+                print(f"[{request_id}/{max_requests}] {input_file.name}")
+                print(f"  Status: 200")
+                print(f"  Input tokens: {result['input_tokens']}, Output tokens: {result['output_tokens']}")
+                print(f"  Latency: {result['latency']:.2f}s")
+            else:
+                self.stats.record_error(
+                    request_id=request_id,
+                    status_code=result['status_code'],
+                    message=result.get('error_message', 'Unknown error')
+                )
+                print(f"[{request_id}/{max_requests}] {input_file.name}")
+                print(f"  Status: {result['status_code']} ({result.get('error_message', 'Unknown error')})")
+                print(f"  Continuing...")
+
+            print()
+
+        print(f"[{max_requests}/{max_requests}] Complete")
+        return True
 
 
 def main():
