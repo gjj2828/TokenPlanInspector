@@ -12,7 +12,58 @@ import time
 
 class PromptGenerator:
     """Manages prompt templates and rotation for cache avoidance."""
-    pass
+
+    PROMPTS = [
+        "Write a comprehensive technical article about machine learning algorithms.",
+        "Create a detailed tutorial for building a REST API with Python.",
+        "Compose a creative story set in a futuristic cyberpunk city.",
+        "Generate API documentation for a real-time data streaming service.",
+        "Explain a complex scientific concept like quantum entanglement.",
+        "Write a business case study about digital transformation in retail.",
+        "Produce a philosophical essay on the ethics of artificial intelligence.",
+        "Design a complete system architecture for a social media platform.",
+        "Translate and localize content for a global software application.",
+        "Write comprehensive user guides for enterprise software products.",
+        "Compose lyrics for original songs in various genres and styles.",
+        "Create detailed travel guides for exotic destinations worldwide.",
+        "Develop marketing strategies for emerging technology startups.",
+        "Write technical specifications for distributed database systems.",
+        "Compose poetry and prose exploring themes of identity and belonging.",
+        "Generate financial analysis reports for investment portfolios.",
+        "Write scripts for educational videos on computer science topics.",
+        "Create detailed game design documents for video game development.",
+        "Compose medical research papers on various healthcare topics.",
+        "Write investigative journalism articles on contemporary issues.",
+        "Generate sports commentary and analysis for various sporting events.",
+        "Create children's educational stories with learning objectives.",
+        "Write historical narratives exploring significant world events.",
+        "Compose technical blog posts on software engineering best practices.",
+        "Generate recipes with detailed instructions and nutritional information.",
+        "Write product reviews and comparison analyses for consumer goods.",
+        "Create dialogue and character development for dramatic scripts.",
+        "Compose scholarly articles on philosophy and ethics topics.",
+        "Write detailed product specification documents for hardware devices.",
+        "Generate social media content strategies for brand engagement.",
+        "Write memoir excerpts exploring personal growth and transformation.",
+        "Compose legal briefs and contracts with detailed explanations.",
+        "Create educational curriculum outlines for academic institutions.",
+        "Write environmental impact assessments for development projects.",
+        "Generate technology trend analysis and future predictions.",
+        "Write detailed biographies of influential historical figures.",
+        "Compose user experience design recommendations for applications.",
+        "Generate marketing copy and advertising campaigns for brands.",
+        "Write detailed architectural design patterns for large systems.",
+        "Compose career guidance and professional development resources.",
+    ]
+
+    def select(self, index: int) -> str:
+        """Select a prompt by index, rotating through the list."""
+        return self.PROMPTS[index % len(self.PROMPTS)]
+
+    def select_with_length_hint(self, index: int, target_tokens: int) -> str:
+        """Select a prompt and append length hint."""
+        prompt = self.select(index)
+        return f"{prompt} The output should be approximately {target_tokens} tokens long."
 
 
 class InputPregen:
@@ -22,7 +73,71 @@ class InputPregen:
 
 class APIClient:
     """Encapsulates MiniMax API calls via Anthropic SDK."""
-    pass
+
+    def __init__(self, base_url: str, auth_token: str, model: str):
+        try:
+            from anthropic import Anthropic
+        except ImportError:
+            print("Error: anthropic package not found. Install with: pip install anthropic")
+            sys.exit(1)
+
+        self.base_url = base_url
+        self.auth_token = auth_token
+        self.model = model
+        self.client = Anthropic(
+            api_key=auth_token,
+            base_url=base_url
+        )
+
+    def call(self, prompt: str, max_tokens: int = 2048) -> dict:
+        """
+        Call the LLM API.
+
+        Returns:
+            dict with keys: status_code, content, input_tokens, output_tokens, latency
+                or: status_code, error_message (on failure)
+        """
+        import time
+        from anthropic import APIStatusError
+
+        start_time = time.time()
+
+        try:
+            response = self.client.messages.create(
+                model=self.model,
+                max_tokens=max_tokens,
+                messages=[
+                    {
+                        "role": "user",
+                        "content": prompt
+                    }
+                ]
+            )
+
+            latency = time.time() - start_time
+
+            return {
+                'status_code': 200,
+                'content': response.content[0].text if response.content else "",
+                'input_tokens': response.usage.input_tokens,
+                'output_tokens': response.usage.output_tokens,
+                'latency': latency
+            }
+
+        except APIStatusError as e:
+            latency = time.time() - start_time
+            return {
+                'status_code': e.status_code,
+                'error_message': str(e.message) if hasattr(e, 'message') else str(e),
+                'latency': latency
+            }
+        except Exception as e:
+            latency = time.time() - start_time
+            return {
+                'status_code': 0,
+                'error_message': str(e),
+                'latency': latency
+            }
 
 
 class Statistics:
