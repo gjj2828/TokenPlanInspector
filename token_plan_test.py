@@ -68,7 +68,63 @@ class PromptGenerator:
 
 class InputPregen:
     """Generates test input files via LLM."""
-    pass
+
+    def __init__(self, prompt_gen: PromptGenerator, api_client: APIClient):
+        self.prompt_gen = prompt_gen
+        self.api_client = api_client
+        self.generated_count = 0
+        self.error_count = 0
+
+    def generate_inputs(self, output_dir: str, count: int, target_tokens: int, overwrite: bool = False):
+        """Generate test input files."""
+        output_path = Path(output_dir)
+
+        # Check if directory exists
+        if output_path.exists() and not overwrite:
+            print(f"Error: {output_dir} already exists. Use --overwrite to replace.")
+            return False
+
+        # Create or clear directory
+        if output_path.exists():
+            import shutil
+            shutil.rmtree(output_path)
+        output_path.mkdir(parents=True, exist_ok=True)
+
+        total_chars = 0
+        total_est_tokens = 0
+
+        for i in range(1, count + 1):
+            # Get prompt with length hint
+            prompt = self.prompt_gen.select_with_length_hint(i - 1, target_tokens)
+
+            # Call API
+            result = self.api_client.call(prompt, max_tokens=target_tokens // 2)
+
+            if result['status_code'] == 200:
+                text = result['content']
+                est_tokens = len(text) // 4  # Rough estimate
+
+                # Save file
+                filename = f"input_{i:05d}.txt"
+                filepath = output_path / filename
+                filepath.write_text(text, encoding='utf-8')
+
+                total_chars += len(text)
+                total_est_tokens += est_tokens
+                self.generated_count += 1
+
+                print(f"[{i}/{count}] Generated {filename} ({len(text)} chars ≈ {est_tokens} tokens)")
+            else:
+                self.error_count += 1
+                error_msg = result.get('error_message', 'Unknown error')
+                print(f"[{i}/{count}] Error: {result['status_code']} - {error_msg}")
+
+        print(f"\nCompleted: {self.generated_count} files, {self.error_count} errors")
+        print(f"  Total chars: {total_chars:,}")
+        print(f"  Est. total tokens: {total_est_tokens:,}")
+        print(f"  Avg tokens/file: {total_est_tokens // max(self.generated_count, 1):,}")
+
+        return True
 
 
 class APIClient:
