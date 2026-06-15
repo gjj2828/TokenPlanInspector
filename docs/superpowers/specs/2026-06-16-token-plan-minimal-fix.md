@@ -104,7 +104,7 @@ plan = "example"
 ### `gen_inputs.py`
 
 ```
-python gen_inputs.py --out DIR [--count 1000] [--tokens 100000] [--overwrite]
+python gen_inputs.py --out DIR [--count 1000] [--tokens 100000] [--overwrite] [--config tokenplan.toml]
 ```
 
 | 参数 | 必填 | 默认 | 说明 |
@@ -113,13 +113,14 @@ python gen_inputs.py --out DIR [--count 1000] [--tokens 100000] [--overwrite]
 | `--count` | 否 | 1000 | 生成文件数 |
 | `--tokens` | 否 | 100000 | 单文件目标 token 数 |
 | `--overwrite` | 否 | False | 已存在目录是否覆盖 |
+| `--config` | 否 | `tokenplan.toml`(CWD) | 配置文件路径 |
 
 行为:读 `tokenplan.toml` → 取 `[pregen].plan` → 查 token plan → 构造 APIClient + PromptGenerator + InputPregen → 执行 `InputPregen.generate_inputs()`。
 
 ### `token_plan_test.py`
 
 ```
-python token_plan_test.py --inputs DIR --plan NAME [--max 100] [--max-tokens 2048]
+python token_plan_test.py --inputs DIR --plan NAME [--max 100] [--max-tokens 2048] [--config tokenplan.toml]
 ```
 
 | 参数 | 必填 | 默认 | 说明 |
@@ -128,6 +129,7 @@ python token_plan_test.py --inputs DIR --plan NAME [--max 100] [--max-tokens 204
 | `--plan` | **是** | **无默认** | token plan 名字 |
 | `--max` | 否 | 100 | 最大请求数 |
 | `--max-tokens` | 否 | 2048 | 输出 token 上限 |
+| `--config` | 否 | `tokenplan.toml`(CWD) | 配置文件路径 |
 
 行为:读 `tokenplan.toml` → 查 `[token_plans.<--plan>]` → 构造 APIClient + Statistics → LoadTester.run() → Reporter.print()。
 
@@ -211,7 +213,7 @@ P95 / 中位数**手写**(避免引入 numpy),算法用 sorted + linear interpol
 
 **步骤**:
 1. 在 `tmp_path` 写一份最小 `tokenplan.toml`,含一个 `[token_plans.example]`
-2. `subprocess.run([sys.executable, "token_plan_test.py", "--inputs", str(tmp_empty), "--plan", "example"])`
+2. `subprocess.run([sys.executable, "token_plan_test.py", "--inputs", str(tmp_empty), "--plan", "example", "--config", str(tmp_path / "tokenplan.toml")])`
 3. 断言:退出码 1
 4. 断言:stdout 或 stderr 包含 "No input files found"
 
