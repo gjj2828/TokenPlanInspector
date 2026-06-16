@@ -218,9 +218,10 @@ class Reporter:
 class LoadTester:
     """Main load testing loop."""
 
-    def __init__(self, api_client, stats: Statistics):
+    def __init__(self, api_client, stats: Statistics, cache_mode: str = "fresh"):
         self.api_client = api_client
         self.stats = stats
+        self.cache_mode = cache_mode
 
     def run(self, input_dir: str, max_requests: int):
         """Execute load test."""
