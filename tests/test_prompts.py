@@ -1,6 +1,6 @@
 import sys
 sys.path.insert(0, '.')
-from token_plan_test import PromptGenerator
+from gen_inputs import PromptGenerator
 
 
 def test_prompt_selection():
