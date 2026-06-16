@@ -10,7 +10,8 @@ def _write_minimal_config(path: Path) -> None:
     """Write a tokenplan.toml with one example plan."""
     path.write_text(
         '[token_plans.example]\n'
-        'auth_token = "smoke-test-token-not-real"\n'
+        'type = "anthropic-messages"\n'
+        'api_key = "smoke-test-token-not-real"\n'
         'base_url = "https://api.minimaxi.com/anthropic"\n'
         'model = "MiniMax-M2.7"\n'
         '\n[pregen]\n'
