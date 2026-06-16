@@ -1,0 +1,11 @@
+# Token plan 配置(包含真实凭据)
+tokenplan.toml
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# 环境
+.env

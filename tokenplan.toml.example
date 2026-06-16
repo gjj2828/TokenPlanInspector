@@ -1,0 +1,13 @@
+# Token Plan 配置示例
+# 1. 复制为 tokenplan.toml: cp tokenplan.toml.example tokenplan.toml
+# 2. 替换 auth_token 为真实值(注意 tokenplan.toml 已在 .gitignore 中)
+# 3. 按需增删 [token_plans.<name>] 段
+
+[token_plans.example]
+auth_token = "your_auth_token_here"
+base_url = "https://api.minimaxi.com/anthropic"
+model = "MiniMax-M2.7"
+
+# gen_inputs.py 默认用哪个 token plan
+[pregen]
+plan = "example"
