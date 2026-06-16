@@ -82,23 +82,35 @@ python token_plan_test.py \
 `tokenplan.toml`(项目根):
 
 ```toml
-[token_plans.default]
-auth_token = "sk-..."
+# type 字段必填: anthropic-messages(Anthropic 协议) | openai-completions(OpenAI Chat Completions 协议)
+# 注:"openai-completions" 指 /v1/chat/completions,非 OpenAI legacy /v1/completions
+
+[token_plans.minimax_anthropic]
+type = "anthropic-messages"
+api_key = "sk-..."
 base_url = "https://api.minimaxi.com/anthropic"
 model = "MiniMax-M2.7"
 
-[token_plans.test]
-auth_token = "sk-..."
-base_url = "https://api.minimaxi.com/anthropic"
-model = "MiniMax-M3"
+[token_plans.minimax_openai]
+type = "openai-completions"
+api_key = "sk-..."
+base_url = "https://api.minimaxi.com/v1"
+model = "MiniMax-M2.7"
 
 [pregen]
-plan = "default"
+plan = "minimax_anthropic"
 ```
+
+**必填字段:**
+- `type` — 端点协议(`anthropic-messages` / `openai-completions`)
+- `api_key` — 平台 API key
+- `base_url` — API 端点 base URL
+- `model` — 模型名
 
 多 plan 设计便于:
 - 测试不同账号(每个账号一个 plan)
 - 测试不同模型(同 token、不同 model)
+- 测试不同端点协议(同账号,anthropic vs openai)
 - 切换 base URL(私有部署 vs 官方)
 
 `gen_inputs.py` 用 `[pregen].plan` 指定的 plan,`token_plan_test.py` 用 `--plan` 指定的 plan。两者互不干扰。
