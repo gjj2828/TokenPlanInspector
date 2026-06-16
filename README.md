@@ -266,7 +266,6 @@ Completed: 1000 files, 0 errors
 [1/100] input_00001.txt
   Status: 200
   Input tokens: 172079, Output tokens: 20
-    (Fresh: 172079, Cache hit: 0)
   Latency: 33.23s
 
 --- Cumulative Statistics ---
@@ -276,8 +275,8 @@ Tokens: 172,099 total (In: 172,079 [Fresh: 172,079, Cache: 0], Out: 20)
 
 [2/100] input_00002.txt
   Status: 200
-  Input tokens: 172080, Output tokens: 19
-    (Fresh: 5000, Cache hit: 167080)
+  Input tokens: 5000, Output tokens: 19
+    (Total input: 172080, Fresh: 5000, Cache hit: 167080)
   Latency: 25.67s
 
 --- Cumulative Statistics ---
@@ -332,9 +331,14 @@ Generating report based on completed requests...
 ```
 
 **Cache 统计说明：**
-- `Fresh input`: 实际发送到模型的新 token（未命中缓存）
-- `Cache hit`: 从 prompt cache 命中的 token（Anthropic API 支持）
-- `Total input tokens` = `Fresh input` + `Cache hit`
+- **API Token 字段定义**（遵循 Anthropic API 标准）：
+  - `input_tokens`: 仅包含 fresh tokens（未命中缓存的输入）
+  - `cache_read_input_tokens`: 从 prompt cache 命中的 tokens
+  - `cache_creation_input_tokens`: 写入 cache 的 tokens（首次请求）
+- **统计计算**：
+  - `Fresh input` = `input_tokens`（API 返回值）
+  - `Cache hit` = `cache_read_input_tokens`（API 返回值）
+  - `Total input tokens` = `input_tokens` + `cache_read_input_tokens`
 - OpenAI 协议的 plan 不支持 cache 统计，cache 相关字段为 0
 
 ## 设计文档

@@ -63,9 +63,22 @@ class Statistics:
         cache_read_tokens: int,
         latency: float
     ) -> None:
+        """
+        Record successful request.
+
+        Per Anthropic API spec (and MiniMax follows the same pattern):
+        - input_tokens: fresh tokens only (excludes cache)
+        - cache_creation_input_tokens: tokens written to cache
+        - cache_read_input_tokens: tokens read from cache
+        - Total input = input_tokens + cache_read_tokens (+ cache_creation_tokens)
+        """
         self.total_requests += 1
         self.successful_requests += 1
-        self.total_input_tokens += input_tokens
+
+        # Calculate total input: fresh + cache read
+        total_input = input_tokens + cache_read_tokens
+
+        self.total_input_tokens += total_input
         self.total_output_tokens += output_tokens
         self.total_cache_creation_tokens += cache_creation_tokens
         self.total_cache_read_tokens += cache_read_tokens
@@ -275,8 +288,10 @@ class LoadTester:
                 print(f"  Input tokens: {result['input_tokens']}, Output tokens: {result['output_tokens']}")
                 cache_read = result.get('cache_read_input_tokens', 0)
                 if cache_read > 0:
-                    fresh = result['input_tokens'] - cache_read
-                    print(f"    (Fresh: {fresh}, Cache hit: {cache_read})")
+                    # Standard API behavior: input_tokens = fresh only
+                    fresh = result['input_tokens']
+                    total_input = fresh + cache_read
+                    print(f"    (Total input: {total_input}, Fresh: {fresh}, Cache hit: {cache_read})")
                 print(f"  Latency: {result['latency']:.2f}s")
                 print()
 
