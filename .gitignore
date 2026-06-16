@@ -18,7 +18,6 @@ __pycache__/
 
 # 生成的测试输入文件(大体积,不纳入版本控制)
 inputs/
-base.txt
 inputs_test/
 inputs~/
 inputs~~/
