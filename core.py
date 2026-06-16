@@ -214,3 +214,19 @@ class OpenAICompletionsClient:
             }
         except Exception as e:
             return {"status_code": 0, "error_message": str(e), "latency": time.time() - start}
+
+
+def make_client(plan: dict[str, Any]):
+    """按 plan["type"] 构造对应 client 实例(鸭子类型,无共同基类)。
+
+    Raises ConfigError if type is unknown or missing.
+    """
+    t = plan.get("type") if isinstance(plan, dict) else None
+    if t == "anthropic-messages":
+        return AnthropicMessagesClient(plan["base_url"], plan["api_key"], plan["model"])
+    if t == "openai-completions":
+        return OpenAICompletionsClient(plan["base_url"], plan["api_key"], plan["model"])
+    raise ConfigError(
+        f"Unknown token plan type: {t!r}. "
+        f"Expected one of: {', '.join(SUPPORTED_PLAN_TYPES)}"
+    )

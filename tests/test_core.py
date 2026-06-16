@@ -7,9 +7,12 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from core import (  # noqa: E402
+    AnthropicMessagesClient,
     ConfigError,
+    OpenAICompletionsClient,
     get_token_plan,
     load_config,
+    make_client,
     validate_plan,
 )
 
@@ -104,3 +107,50 @@ def test_validate_plan_no_token_plans_section():
     """validate_plan raises ConfigError when given an empty plan dict (no fields at all)."""
     with pytest.raises(ConfigError, match="type"):
         validate_plan("alpha", {})
+
+
+def test_make_client_anthropic_messages():
+    """make_client returns AnthropicMessagesClient for type=anthropic-messages."""
+    plan = {
+        "type": "anthropic-messages",
+        "api_key": "x",
+        "base_url": "https://example.com",
+        "model": "m",
+    }
+    from core import make_client
+    client = make_client(plan)
+    assert isinstance(client, AnthropicMessagesClient)
+
+
+def test_make_client_openai_completions():
+    """make_client returns OpenAICompletionsClient for type=openai-completions."""
+    plan = {
+        "type": "openai-completions",
+        "api_key": "x",
+        "base_url": "https://example.com",
+        "model": "m",
+    }
+    from core import make_client
+    client = make_client(plan)
+    assert isinstance(client, OpenAICompletionsClient)
+
+
+def test_make_client_unknown_type_raises_config_error():
+    """make_client raises ConfigError for unknown type values."""
+    from core import make_client
+    plan = {
+        "type": "bogus",
+        "api_key": "x",
+        "base_url": "https://example.com",
+        "model": "m",
+    }
+    with pytest.raises(ConfigError, match="Unknown token plan type"):
+        make_client(plan)
+
+
+def test_make_client_missing_type_raises_config_error():
+    """make_client raises ConfigError when type is missing (defensive — validate_plan should catch first)."""
+    from core import make_client
+    plan = {"api_key": "x", "base_url": "https://example.com", "model": "m"}
+    with pytest.raises(ConfigError, match="Unknown token plan type"):
+        make_client(plan)
