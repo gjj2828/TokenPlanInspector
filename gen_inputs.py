@@ -7,7 +7,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from core import ConfigError, get_token_plan, load_config, validate_plan
+from core import ConfigError, get_token_plan, load_config, make_client, validate_plan
 
 
 class PromptGenerator:
@@ -77,7 +77,7 @@ class PromptGenerator:
 class InputPregen:
     """Generates test input files via LLM."""
 
-    def __init__(self, prompt_gen: PromptGenerator, api_client: APIClient):
+    def __init__(self, prompt_gen: PromptGenerator, api_client):
         self.prompt_gen = prompt_gen
         self.api_client = api_client
         self.generated_count = 0
@@ -173,11 +173,7 @@ def main():
         print(f"Error: {e}")
         sys.exit(1)
 
-    api_client = APIClient(
-        base_url=plan["base_url"],
-        auth_token=plan["auth_token"],
-        model=plan["model"],
-    )
+    api_client = make_client(plan)
     prompt_gen = PromptGenerator()
     pregen = InputPregen(prompt_gen=prompt_gen, api_client=api_client)
 
