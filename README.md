@@ -236,6 +236,36 @@ Completed: 1000 files, 0 errors
 
 ### token_plan_test.py 输出
 
+测试过程中，每次 API 调用后会显示实时累计统计：
+
+```
+[1/100] input_00001.txt
+  Status: 200
+  Input tokens: 172079, Output tokens: 20
+    (Fresh: 172079, Cache hit: 0)
+  Latency: 33.23s
+
+--- Cumulative Statistics ---
+Requests: 1 successful, 0 failed, 1 total (100.0% success rate)
+Tokens: 172,099 total (In: 172,079 [Fresh: 172,079, Cache: 0], Out: 20)
+-----------------------------
+
+[2/100] input_00002.txt
+  Status: 200
+  Input tokens: 172080, Output tokens: 19
+    (Fresh: 5000, Cache hit: 167080)
+  Latency: 25.67s
+
+--- Cumulative Statistics ---
+Requests: 2 successful, 0 failed, 2 total (100.0% success rate)
+Tokens: 344,198 total (In: 344,159 [Fresh: 177,079, Cache: 167,080], Out: 39)
+-----------------------------
+
+...
+```
+
+测试完成后会生成完整报告：
+
 ```
 ========== Token Plan Test Report ==========
 
@@ -251,12 +281,27 @@ Request Statistics:
 
 Token Consumption:
   Total input tokens: 2,512,300
+    - Fresh input: 512,300
+    - Cache hit: 2,000,000
   Total output tokens: 204,800
   Total tokens: 2,717,100
   Avg tokens/request: 27,171
 
+Latency:
+  Avg: 28.45s
+  Median: 26.30s
+  P95: 42.10s
+  Min: 15.20s
+  Max: 58.90s
+
 ========== End of Report ==========
 ```
+
+**Cache 统计说明：**
+- `Fresh input`: 实际发送到模型的新 token（未命中缓存）
+- `Cache hit`: 从 prompt cache 命中的 token（Anthropic API 支持）
+- `Total input tokens` = `Fresh input` + `Cache hit`
+- OpenAI 协议的 plan 不支持 cache 统计，cache 相关字段为 0
 
 ## 设计文档
 

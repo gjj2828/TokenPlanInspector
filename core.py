@@ -95,11 +95,17 @@ class AnthropicMessagesClient:
                 max_tokens=max_tokens,
                 messages=[{"role": "user", "content": prompt}],
             )
+            # Extract cache-related token counts
+            cache_creation_tokens = getattr(resp.usage, 'cache_creation_input_tokens', 0) or 0
+            cache_read_tokens = getattr(resp.usage, 'cache_read_input_tokens', 0) or 0
+
             return {
                 "status_code": 200,
                 "content": resp.content[0].text if resp.content else "",
                 "input_tokens": resp.usage.input_tokens,
                 "output_tokens": resp.usage.output_tokens,
+                "cache_creation_input_tokens": cache_creation_tokens,
+                "cache_read_input_tokens": cache_read_tokens,
                 "latency": time.time() - start,
             }
         except APIStatusError as e:
@@ -140,11 +146,15 @@ class OpenAICompletionsClient:
                 max_tokens=max_tokens,
                 messages=[{"role": "user", "content": prompt}],
             )
+            # OpenAI API may not support cache tokens in the same way
+            # Set to 0 for compatibility
             return {
                 "status_code": 200,
                 "content": resp.choices[0].message.content or "",
                 "input_tokens": resp.usage.prompt_tokens,
                 "output_tokens": resp.usage.completion_tokens,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
                 "latency": time.time() - start,
             }
         except APIStatusError as e:

@@ -48,16 +48,27 @@ class Statistics:
         self.failed_requests = 0
         self.total_input_tokens = 0
         self.total_output_tokens = 0
+        self.total_cache_creation_tokens = 0
+        self.total_cache_read_tokens = 0
         self.latencies = []
         self.error_codes = {}
         self.first_error_request_id = None
         self.first_error_details = None
 
-    def record_success(self, input_tokens: int, output_tokens: int, latency: float) -> None:
+    def record_success(
+        self,
+        input_tokens: int,
+        output_tokens: int,
+        cache_creation_tokens: int,
+        cache_read_tokens: int,
+        latency: float
+    ) -> None:
         self.total_requests += 1
         self.successful_requests += 1
         self.total_input_tokens += input_tokens
         self.total_output_tokens += output_tokens
+        self.total_cache_creation_tokens += cache_creation_tokens
+        self.total_cache_read_tokens += cache_read_tokens
         self.latencies.append(latency)
 
     def record_error(self, request_id: int, status_code: int, message: str) -> None:
@@ -79,6 +90,10 @@ class Statistics:
 
     def get_total_tokens(self) -> int:
         return self.total_input_tokens + self.total_output_tokens
+
+    def get_fresh_input_tokens(self) -> int:
+        """Calculate fresh input tokens (input - cache_read)."""
+        return self.total_input_tokens - self.total_cache_read_tokens
 
     def get_avg_tokens_per_request(self) -> float:
         if self.total_requests == 0:
@@ -140,7 +155,13 @@ class Reporter:
 
         # Token Consumption
         report.append("Token Consumption:")
+        fresh_input = self.stats.get_fresh_input_tokens()
+        cache_hit = self.stats.total_cache_read_tokens
         report.append(f"  Total input tokens: {self.stats.total_input_tokens:,}")
+        report.append(f"    - Fresh input: {fresh_input:,}")
+        report.append(f"    - Cache hit: {cache_hit:,}")
+        if self.stats.total_cache_creation_tokens > 0:
+            report.append(f"    - Cache creation: {self.stats.total_cache_creation_tokens:,}")
         report.append(f"  Total output tokens: {self.stats.total_output_tokens:,}")
         report.append(f"  Total tokens: {self.stats.get_total_tokens():,}")
         report.append(f"  Avg tokens/request: {self.stats.get_avg_tokens_per_request():,.0f}")
@@ -231,12 +252,22 @@ class LoadTester:
                 self.stats.record_success(
                     input_tokens=result['input_tokens'],
                     output_tokens=result['output_tokens'],
+                    cache_creation_tokens=result.get('cache_creation_input_tokens', 0),
+                    cache_read_tokens=result.get('cache_read_input_tokens', 0),
                     latency=result['latency']
                 )
                 print(f"[{request_id}/{max_requests}] {input_file.name}")
                 print(f"  Status: 200")
                 print(f"  Input tokens: {result['input_tokens']}, Output tokens: {result['output_tokens']}")
+                cache_read = result.get('cache_read_input_tokens', 0)
+                if cache_read > 0:
+                    fresh = result['input_tokens'] - cache_read
+                    print(f"    (Fresh: {fresh}, Cache hit: {cache_read})")
                 print(f"  Latency: {result['latency']:.2f}s")
+                print()
+
+                # Print cumulative statistics after each request
+                self._print_cumulative_stats(request_id, max_requests)
             else:
                 self.stats.record_error(
                     request_id=request_id,
@@ -246,11 +277,33 @@ class LoadTester:
                 print(f"[{request_id}/{max_requests}] {input_file.name}")
                 print(f"  Status: {result['status_code']} ({result.get('error_message', 'Unknown error')})")
                 print(f"  Continuing...")
+                print()
 
-            print()
+                # Print cumulative statistics after each request (including errors)
+                self._print_cumulative_stats(request_id, max_requests)
 
         print(f"[{max_requests}/{max_requests}] Complete")
         return True
+
+    def _print_cumulative_stats(self, current_request: int, max_requests: int):
+        """Print cumulative statistics after each request."""
+        print("--- Cumulative Statistics ---")
+
+        # Request Statistics
+        print(f"Requests: {self.stats.successful_requests} successful, "
+              f"{self.stats.failed_requests} failed, "
+              f"{self.stats.total_requests} total "
+              f"({self.stats.get_success_rate():.1f}% success rate)")
+
+        # Token Consumption
+        fresh_input = self.stats.get_fresh_input_tokens()
+        cache_hit = self.stats.total_cache_read_tokens
+        print(f"Tokens: {self.stats.get_total_tokens():,} total "
+              f"(In: {self.stats.total_input_tokens:,} "
+              f"[Fresh: {fresh_input:,}, Cache: {cache_hit:,}], "
+              f"Out: {self.stats.total_output_tokens:,})")
+
+        print("-----------------------------\n")
 
 
 def main():
