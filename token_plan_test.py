@@ -348,11 +348,17 @@ def main():
     tester = LoadTester(api_client=api_client, stats=stats)
 
     start_time = datetime.now()
-    ok = tester.run(input_dir=args.inputs, max_requests=args.max)
-    end_time = datetime.now()
 
-    if not ok:
-        sys.exit(1)
+    try:
+        ok = tester.run(input_dir=args.inputs, max_requests=args.max)
+        end_time = datetime.now()
+
+        if not ok:
+            sys.exit(1)
+    except KeyboardInterrupt:
+        end_time = datetime.now()
+        print("\n\n[Interrupted by user]")
+        print("Generating report based on completed requests...\n")
 
     Reporter(stats=stats, start_time=start_time, end_time=end_time).print()
 

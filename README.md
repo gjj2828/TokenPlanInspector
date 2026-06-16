@@ -150,6 +150,8 @@ python token_plan_test.py \
 
 **API 配置**:全部从配置文件的 `[token_plans.<--plan>]` 段读取。**没有任何默认值**——必须显式指定 plan,避免误测。
 
+**中断处理:** 按 `Ctrl+C` 可随时中断测试。程序会优雅退出并基于已完成的请求生成统计报告，不会显示堆栈跟踪。
+
 ## Token Plan 配置
 
 `tokenplan.toml`(项目根):
@@ -295,6 +297,16 @@ Latency:
   Max: 58.90s
 
 ========== End of Report ==========
+```
+
+**中断测试：** 按 `Ctrl+C` 可随时停止测试。程序会立即退出并生成基于已完成请求的统计报告：
+
+```
+[Interrupted by user]
+Generating report based on completed requests...
+
+========== Token Plan Test Report ==========
+...
 ```
 
 **Cache 统计说明：**
