@@ -29,3 +29,26 @@ def load_config(path: str = "tokenplan.toml") -> dict[str, Any]:
             return tomllib.load(f)
     except _TOMLDecodeError as e:
         raise ConfigError(f"Invalid TOML in {path}: {e}") from e
+
+
+REQUIRED_PLAN_FIELDS = ("auth_token", "base_url", "model")
+
+
+def get_token_plan(config: dict[str, Any], name: str) -> dict[str, Any] | None:
+    """Look up a token plan by name. Returns None if not found."""
+    plans = config.get("token_plans", {})
+    if not isinstance(plans, dict):
+        return None
+    plan = plans.get(name)
+    if isinstance(plan, dict):
+        return plan
+    return None
+
+
+def validate_plan(plan_name: str, plan: dict[str, Any]) -> None:
+    """Raise ConfigError if the plan is missing any required field."""
+    missing = [f for f in REQUIRED_PLAN_FIELDS if not plan.get(f)]
+    if missing:
+        raise ConfigError(
+            f"Token plan '{plan_name}' missing required fields: {', '.join(missing)}"
+        )
