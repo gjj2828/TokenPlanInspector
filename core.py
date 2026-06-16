@@ -52,3 +52,64 @@ def validate_plan(plan_name: str, plan: dict[str, Any]) -> None:
         raise ConfigError(
             f"Token plan '{plan_name}' missing required fields: {', '.join(missing)}"
         )
+
+
+import sys
+
+
+class APIClient:
+    """Encapsulates MiniMax API calls via Anthropic SDK."""
+
+    def __init__(self, base_url: str, auth_token: str, model: str):
+        try:
+            from anthropic import Anthropic
+        except ImportError:
+            print("Error: anthropic package not found. Install with: pip install anthropic")
+            sys.exit(1)
+
+        self.base_url = base_url
+        self.auth_token = auth_token
+        self.model = model
+        self.client = Anthropic(
+            api_key=auth_token,
+            base_url=base_url,
+        )
+
+    def call(self, prompt: str, max_tokens: int = 2048) -> dict:
+        """Call the LLM API.
+
+        Returns a dict with keys status_code, content, input_tokens, output_tokens,
+        latency on success; or status_code, error_message, latency on failure.
+        """
+        import time
+        from anthropic import APIStatusError
+
+        start_time = time.time()
+        try:
+            response = self.client.messages.create(
+                model=self.model,
+                max_tokens=max_tokens,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            latency = time.time() - start_time
+            return {
+                "status_code": 200,
+                "content": response.content[0].text if response.content else "",
+                "input_tokens": response.usage.input_tokens,
+                "output_tokens": response.usage.output_tokens,
+                "latency": latency,
+            }
+        except APIStatusError as e:
+            latency = time.time() - start_time
+            return {
+                "status_code": e.status_code,
+                "error_message": str(e.message) if hasattr(e, "message") else str(e),
+                "latency": latency,
+            }
+        except Exception as e:  # network / parse / unknown
+            latency = time.time() - start_time
+            return {
+                "status_code": 0,
+                "error_message": str(e),
+                "latency": latency,
+            }
