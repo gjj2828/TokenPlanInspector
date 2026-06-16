@@ -324,7 +324,7 @@ api_client = make_client(plan)
 
 | 测试文件 | 本次 | 覆盖什么 |
 |---|---|---|
-| `tests/test_core.py` | 扩展 | `validate_plan` 现有 5 个测试保留;**新增** type 缺失 / type 非法 / 空 token_plans 段 三个失败路径 |
+| `tests/test_core.py` | 扩展 | `validate_plan` 现有 5 个测试保留;**新增** 3 个失败路径测试:`test_validate_plan_missing_type`、`test_validate_plan_invalid_type`、`test_validate_plan_no_token_plans_section` |
 | `tests/test_anthropic_messages_client.py` | **新增** | 5 个 mock 测试(见 §9.2) |
 | `tests/test_openai_completions_client.py` | **新增** | 5 个 mock 测试(见 §9.3) |
 | `tests/test_cli_smoke.py` | 小改 | fixture 字段调整 |
@@ -436,6 +436,7 @@ cp tokenplan.toml tokenplan.toml.v1.backup
 3. **MiniMax 的 OpenAI 兼容端点 URL**:`tokenplan.toml.example` 里填的是 `https://api.minimaxi.com/v1`,这是常见 OpenAI 兼容端点形式;**实际可用 URL 需以 MiniMax 平台文档为准**,`api_key` 同样需要从平台获取。用户用 `.example` 复制后必须按实际改 URL 和 api_key。
 4. **真实 token 不在 git 里**:`.gitignore` 已有 `tokenplan.toml` 规则,新文档示例里的 `your_api_key_here` 是占位符。
 5. **既有 `LoadTester` 不变**:`api_client` 参数类型在主程序里没有注解,改成 `make_client(plan)` 后类型更不固定但仍可工作;如果想加强类型提示,后续可单独考虑加 `Protocol` 类(非 ABC 风格)。
+6. **用户忘改老 toml 时的失败体验**:若用户升级后没把 `auth_token` 改名 `api_key`,工具会按 `validate_plan` 规则报 `Token plan '<name>' missing required fields: api_key` —— 不会静默回退到 `auth_token`,也不会按"无 type 默认 anthropic"跑出意外结果。失败信息明确指向改字段名,迁移成本可控。
 
 ---
 
