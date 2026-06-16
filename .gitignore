@@ -9,3 +9,6 @@ __pycache__/
 
 # 环境
 .env
+
+# Claude Code
+.claude/settings.local.json
