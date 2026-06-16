@@ -128,3 +128,44 @@ class APIClient:
                 "error_message": str(e),
                 "latency": latency,
             }
+
+
+class AnthropicMessagesClient:
+    """调用 Anthropic Messages API(Anthropic 官方 + 兼容服务)。"""
+
+    def __init__(self, base_url: str, api_key: str, model: str):
+        try:
+            from anthropic import Anthropic
+        except ImportError:
+            print("Error: anthropic package not found. Install with: pip install anthropic")
+            sys.exit(1)
+        self.base_url = base_url
+        self.api_key = api_key
+        self.model = model
+        self._client = Anthropic(api_key=api_key, base_url=base_url)
+
+    def call(self, prompt: str, max_tokens: int = 2048) -> dict:
+        import time
+        from anthropic import APIStatusError
+        start = time.time()
+        try:
+            resp = self._client.messages.create(
+                model=self.model,
+                max_tokens=max_tokens,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            return {
+                "status_code": 200,
+                "content": resp.content[0].text if resp.content else "",
+                "input_tokens": resp.usage.input_tokens,
+                "output_tokens": resp.usage.output_tokens,
+                "latency": time.time() - start,
+            }
+        except APIStatusError as e:
+            return {
+                "status_code": e.status_code,
+                "error_message": str(e.message) if hasattr(e, "message") else str(e),
+                "latency": time.time() - start,
+            }
+        except Exception as e:
+            return {"status_code": 0, "error_message": str(e), "latency": time.time() - start}
