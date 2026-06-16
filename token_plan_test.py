@@ -36,6 +36,8 @@ import os
 from pathlib import Path
 import time
 
+from core import APIClient  # noqa: E402  (used in InputPregen/LoadTester type hints)
+
 
 class PromptGenerator:
     """Manages prompt templates and rotation for cache avoidance."""
