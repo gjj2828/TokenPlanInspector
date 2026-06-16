@@ -14,7 +14,7 @@ pip install -r requirements.txt
 
 ```bash
 cp tokenplan.toml.example tokenplan.toml
-# 编辑 tokenplan.toml,把 auth_token 替换成真实值
+# 编辑 tokenplan.toml,把 api_key 替换成真实值
 ```
 
 `tokenplan.toml` 已在 `.gitignore` 中,不会被提交。
