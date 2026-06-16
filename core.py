@@ -169,3 +169,48 @@ class AnthropicMessagesClient:
             }
         except Exception as e:
             return {"status_code": 0, "error_message": str(e), "latency": time.time() - start}
+
+
+class OpenAICompletionsClient:
+    """调用 OpenAI Chat Completions API(OpenAI 官方 + 兼容服务)。
+
+    注:类名沿用项目约定的 'openai-completions' 字面,
+    实际调用的是 /v1/chat/completions(非 legacy /v1/completions)。
+    """
+
+    def __init__(self, base_url: str, api_key: str, model: str):
+        try:
+            from openai import OpenAI
+        except ImportError:
+            print("Error: openai package not found. Install with: pip install openai")
+            sys.exit(1)
+        self.base_url = base_url
+        self.api_key = api_key
+        self.model = model
+        self._client = OpenAI(api_key=api_key, base_url=base_url)
+
+    def call(self, prompt: str, max_tokens: int = 2048) -> dict:
+        import time
+        from openai import APIStatusError
+        start = time.time()
+        try:
+            resp = self._client.chat.completions.create(
+                model=self.model,
+                max_tokens=max_tokens,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            return {
+                "status_code": 200,
+                "content": resp.choices[0].message.content or "",
+                "input_tokens": resp.usage.prompt_tokens,
+                "output_tokens": resp.usage.completion_tokens,
+                "latency": time.time() - start,
+            }
+        except APIStatusError as e:
+            return {
+                "status_code": e.status_code,
+                "error_message": str(e.message) if hasattr(e, "message") else str(e),
+                "latency": time.time() - start,
+            }
+        except Exception as e:
+            return {"status_code": 0, "error_message": str(e), "latency": time.time() - start}
