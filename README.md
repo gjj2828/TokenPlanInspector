@@ -4,75 +4,104 @@
 
 ## 快速开始
 
-### 安装依赖
+### 1. 安装依赖
 
 ```bash
-pip install anthropic
+pip install -r requirements.txt
 ```
 
-### 配置认证
+### 2. 配置 token plan
 
 ```bash
-export MINIMAX_AUTH_TOKEN="your_auth_token_here"
+cp tokenplan.toml.example tokenplan.toml
+# 编辑 tokenplan.toml,把 auth_token 替换成真实值
 ```
 
-### 生成测试输入
+`tokenplan.toml` 已在 `.gitignore` 中,不会被提交。
+
+### 3. 生成测试输入
 
 ```bash
-python token_plan_test.py pregen --out ./inputs --count 1000 --tokens 100000
+python gen_inputs.py --out ./inputs --count 1000 --tokens 100000
 ```
 
-### 执行压测
+读取 `tokenplan.toml` 的 `[pregen].plan` 字段,用对应 plan 的凭据调用 MiniMax 生成输入。
+
+### 4. 执行压测
 
 ```bash
-python token_plan_test.py run --inputs ./inputs --max 100
+python token_plan_test.py --inputs ./inputs --plan my_plan --max 100
 ```
+
+`--plan` 必填,指定要测的 token plan。配置中每个 plan 是一组凭据+模型+URL 的组合,适合在多个账号/模型间切换。
 
 ## 命令参考
 
-### pregen 子命令
-
-生成多样化的测试输入文件。
+### `gen_inputs.py` — 输入生成
 
 ```bash
-python token_plan_test.py pregen \
+python gen_inputs.py \
   --out ./inputs \
   --count 1000 \
   --tokens 100000 \
   [--overwrite] \
-  [--model MiniMax-M2.7] \
-  [--auth-token YOUR_TOKEN]
+  [--config tokenplan.toml]
 ```
 
-**参数：**
+**参数:**
 - `--out` (必需): 输出目录
-- `--count`: 生成文件数，默认 1000
-- `--tokens`: 目标 token 数/文件，默认 100000
-- `--overwrite`: 覆盖已存在的目录
-- `--model`: 使用的模型，默认 MiniMax-M2.7
-- `--auth-token`: 认证 token（或使用 MINIMAX_AUTH_TOKEN 环境变量）
+- `--count`: 生成文件数,默认 1000
+- `--tokens`: 单文件目标 token 数,默认 100000
+- `--overwrite`: 已存在目录是否覆盖
+- `--config`: 配置文件路径,默认 `./tokenplan.toml`
 
-### run 子命令
+**API 配置**:从配置文件读取,通过 `[pregen].plan` 字段选择。
 
-执行压测。
+### `token_plan_test.py` — 压测运行
 
 ```bash
-python token_plan_test.py run \
+python token_plan_test.py \
   --inputs ./inputs \
+  --plan my_plan \
   --max 100 \
-  [--model MiniMax-M2.7] \
   [--max-tokens 2048] \
-  [--base-url https://api.minimaxi.com/anthropic] \
-  [--auth-token YOUR_TOKEN]
+  [--config tokenplan.toml]
 ```
 
-**参数：**
+**参数:**
 - `--inputs` (必需): 输入文件目录
-- `--max`: 最大请求数，默认 100
-- `--model`: 使用的模型，默认 MiniMax-M2.7
-- `--max-tokens`: 输出 token 上限，默认 2048
-- `--base-url`: API base URL，默认 https://api.minimaxi.com/anthropic
-- `--auth-token`: 认证 token（或使用 MINIMAX_AUTH_TOKEN 环境变量）
+- `--plan` (必需,无默认): token plan 名,对应 `tokenplan.toml` 中 `[token_plans.<name>]` 段
+- `--max`: 最大请求数,默认 100
+- `--max-tokens`: 输出 token 上限,默认 2048
+- `--config`: 配置文件路径,默认 `./tokenplan.toml`
+
+**API 配置**:全部从配置文件的 `[token_plans.<--plan>]` 段读取。**没有任何默认值**——必须显式指定 plan,避免误测。
+
+## Token Plan 配置
+
+`tokenplan.toml`(项目根):
+
+```toml
+[token_plans.default]
+auth_token = "sk-..."
+base_url = "https://api.minimaxi.com/anthropic"
+model = "MiniMax-M2.7"
+
+[token_plans.test]
+auth_token = "sk-..."
+base_url = "https://api.minimaxi.com/anthropic"
+model = "MiniMax-M3"
+
+[pregen]
+plan = "default"
+```
+
+多 plan 设计便于:
+- 测试不同账号(每个账号一个 plan)
+- 测试不同模型(同 token、不同 model)
+- 切换 base URL(私有部署 vs 官方)
+
+`gen_inputs.py` 用 `[pregen].plan` 指定的 plan,`token_plan_test.py` 用 `--plan` 指定的 plan。两者互不干扰。
 
 ## 输出示例
 
