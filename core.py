@@ -1,6 +1,8 @@
 """Shared utilities: token plan configuration loading + LLM client factory."""
 from __future__ import annotations
 
+import sys
+
 try:
     import tomllib
     _TOMLDecodeError = tomllib.TOMLDecodeError
