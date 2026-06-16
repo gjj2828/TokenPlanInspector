@@ -65,22 +65,42 @@ def test_get_token_plan_missing_returns_none():
 
 def test_validate_plan_complete():
     """validate_plan accepts a plan with all required fields."""
-    plan = {"auth_token": "x", "base_url": "y", "model": "z"}
+    plan = {"type": "anthropic-messages", "api_key": "x", "base_url": "y", "model": "z"}
     validate_plan("alpha", plan)  # should not raise
 
 
-def test_validate_plan_missing_auth_token():
-    """validate_plan raises ConfigError when auth_token is missing."""
-    plan = {"base_url": "y", "model": "z"}
-    with pytest.raises(ConfigError, match="auth_token"):
+def test_validate_plan_missing_api_key():
+    """validate_plan raises ConfigError when api_key is missing."""
+    plan = {"type": "anthropic-messages", "base_url": "y", "model": "z"}
+    with pytest.raises(ConfigError, match="api_key"):
         validate_plan("alpha", plan)
 
 
 def test_validate_plan_missing_multiple_fields():
-    """validate_plan reports all missing fields."""
-    plan = {}
-    with pytest.raises(ConfigError, match="auth_token") as exc:
+    """validate_plan reports all missing fields (excluding type which is checked separately)."""
+    plan = {"type": "anthropic-messages"}
+    with pytest.raises(ConfigError, match="api_key") as exc:
         validate_plan("alpha", plan)
     msg = str(exc.value)
     assert "base_url" in msg
     assert "model" in msg
+
+
+def test_validate_plan_missing_type():
+    """validate_plan raises ConfigError when 'type' is missing."""
+    plan = {"api_key": "x", "base_url": "y", "model": "z"}
+    with pytest.raises(ConfigError, match="type"):
+        validate_plan("alpha", plan)
+
+
+def test_validate_plan_invalid_type():
+    """validate_plan raises ConfigError when 'type' has an unknown value."""
+    plan = {"type": "bogus-endpoint", "api_key": "x", "base_url": "y", "model": "z"}
+    with pytest.raises(ConfigError, match="type"):
+        validate_plan("alpha", plan)
+
+
+def test_validate_plan_no_token_plans_section():
+    """validate_plan raises ConfigError when given an empty plan dict (no fields at all)."""
+    with pytest.raises(ConfigError, match="type"):
+        validate_plan("alpha", {})

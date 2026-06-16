@@ -31,7 +31,8 @@ def load_config(path: str = "tokenplan.toml") -> dict[str, Any]:
         raise ConfigError(f"Invalid TOML in {path}: {e}") from e
 
 
-REQUIRED_PLAN_FIELDS = ("auth_token", "base_url", "model")
+SUPPORTED_PLAN_TYPES = ("anthropic-messages", "openai-completions")
+REQUIRED_PLAN_FIELDS = ("type", "api_key", "base_url", "model")
 
 
 def get_token_plan(config: dict[str, Any], name: str) -> dict[str, Any] | None:
@@ -46,8 +47,22 @@ def get_token_plan(config: dict[str, Any], name: str) -> dict[str, Any] | None:
 
 
 def validate_plan(plan_name: str, plan: dict[str, Any]) -> None:
-    """Raise ConfigError if the plan is missing any required field."""
-    missing = [f for f in REQUIRED_PLAN_FIELDS if not plan.get(f)]
+    """Raise ConfigError if the plan is missing any required field or has an unknown type."""
+    if not isinstance(plan, dict):
+        raise ConfigError(
+            f"Token plan '{plan_name}' must be a TOML table, got {type(plan).__name__}"
+        )
+    if not plan.get("type"):
+        raise ConfigError(
+            f"Token plan '{plan_name}': 'type' is required and must be one of: "
+            f"{', '.join(SUPPORTED_PLAN_TYPES)}"
+        )
+    if plan["type"] not in SUPPORTED_PLAN_TYPES:
+        raise ConfigError(
+            f"Token plan '{plan_name}': 'type' is required and must be one of: "
+            f"{', '.join(SUPPORTED_PLAN_TYPES)}"
+        )
+    missing = [f for f in REQUIRED_PLAN_FIELDS if f != "type" and not plan.get(f)]
     if missing:
         raise ConfigError(
             f"Token plan '{plan_name}' missing required fields: {', '.join(missing)}"
