@@ -237,9 +237,18 @@ class LoadTester:
         print(f"Found {len(input_files)} input files")
         print(f"Starting load test with max {max_requests} requests\n")
 
+        # Print cache mode
+        if self.cache_mode == "full-hit":
+            print("Cache mode: full-hit (all requests will reuse the same input)\n")
+        else:
+            print("Cache mode: fresh\n")
+
         for request_id in range(1, max_requests + 1):
-            # Rotate through input files
-            file_index = (request_id - 1) % len(input_files)
+            # Select file based on cache mode
+            if self.cache_mode == "full-hit":
+                file_index = 0  # Always use the first file
+            else:
+                file_index = (request_id - 1) % len(input_files)
             input_file = input_files[file_index]
 
             # Read content
@@ -257,7 +266,11 @@ class LoadTester:
                     cache_read_tokens=result.get('cache_read_input_tokens', 0),
                     latency=result['latency']
                 )
-                print(f"[{request_id}/{max_requests}] {input_file.name}")
+                # Print request info with cache mode indicator
+                file_display = input_file.name
+                if self.cache_mode == "full-hit" and request_id > 1:
+                    file_display = f"{input_file.name} (reusing for cache test)"
+                print(f"[{request_id}/{max_requests}] {file_display}")
                 print(f"  Status: 200")
                 print(f"  Input tokens: {result['input_tokens']}, Output tokens: {result['output_tokens']}")
                 cache_read = result.get('cache_read_input_tokens', 0)
@@ -275,7 +288,11 @@ class LoadTester:
                     status_code=result['status_code'],
                     message=result.get('error_message', 'Unknown error')
                 )
-                print(f"[{request_id}/{max_requests}] {input_file.name}")
+                # Print request info with cache mode indicator
+                file_display = input_file.name
+                if self.cache_mode == "full-hit" and request_id > 1:
+                    file_display = f"{input_file.name} (reusing for cache test)"
+                print(f"[{request_id}/{max_requests}] {file_display}")
                 print(f"  Status: {result['status_code']} ({result.get('error_message', 'Unknown error')})")
                 print(f"  Continuing...")
                 print()
