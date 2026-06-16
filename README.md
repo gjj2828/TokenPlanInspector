@@ -21,11 +21,29 @@ cp tokenplan.toml.example tokenplan.toml
 
 ### 3. 生成测试输入
 
+**方案一：通过 API 调用生成（推荐用于小批量）**
+
 ```bash
 python gen_inputs.py --out ./inputs --count 1000 --tokens 100000
 ```
 
 读取 `tokenplan.toml` 的 `[pregen].plan` 字段,用对应 plan 的凭据调用 MiniMax 生成输入。
+
+**方案二：基于基础文本批量生成变体（推荐用于大批量）**
+
+```bash
+# 一步生成：自动调用 API 生成 base.txt + 批量生成变体
+python gen_test_inputs.py gen --out ./inputs --count 1000
+
+# 或分两步：
+# 1) 先生成基础文本（本地生成，无需 API）
+python gen_base_text.py --out base.txt --size 400000
+
+# 2) 基于基础文本生成变体
+python gen_test_inputs.py gen --out ./inputs --count 1000 --base-file base.txt
+```
+
+方案二通过为每个文件添加唯一语义化 prefix (如 `双十一-支付系统-高性能重构方案#abc12345`)，确保每个请求都不会命中缓存。适合生成大量测试文件且避免 API 调用成本。
 
 ### 4. 执行压测
 
@@ -37,7 +55,7 @@ python token_plan_test.py --inputs ./inputs --plan my_plan --max 100
 
 ## 命令参考
 
-### `gen_inputs.py` — 输入生成
+### `gen_inputs.py` — API 调用输入生成
 
 ```bash
 python gen_inputs.py \
@@ -56,6 +74,61 @@ python gen_inputs.py \
 - `--config`: 配置文件路径,默认 `./tokenplan.toml`
 
 **API 配置**:从配置文件读取,通过 `[pregen].plan` 字段选择。
+
+### `gen_base_text.py` — 本地生成基础文本
+
+```bash
+python gen_base_text.py \
+  [--out base.txt] \
+  [--size 400000] \
+  [--seed 42]
+```
+
+**参数:**
+- `--out`: 输出文件路径,默认 `base.txt`
+- `--size`: 目标字符数,默认 400000 (约 100k tokens)
+- `--seed`: 随机种子,默认 42 (确保可重复性)
+
+**特点**:纯本地生成,无需 API 调用,生成包含技术文章、代码示例的长文本。
+
+### `gen_test_inputs.py` — 基于基础文本批量生成变体
+
+```bash
+# 完整流程(生成 base + 变体)
+python gen_test_inputs.py gen \
+  --out ./inputs \
+  --count 1000 \
+  [--base-file base.txt] \
+  [--base-size 400000] \
+  [--plan minimax_anthropic] \
+  [--config tokenplan.toml] \
+  [--overwrite]
+
+# 仅生成基础文本(通过 API)
+python gen_test_inputs.py gen-base \
+  --out base.txt \
+  [--base-size 400000] \
+  [--plan minimax_anthropic] \
+  [--config tokenplan.toml]
+
+# 仅生成变体(基于已有 base.txt)
+python gen_test_inputs.py gen-variants \
+  --base base.txt \
+  --out ./inputs \
+  --count 1000 \
+  [--overwrite]
+```
+
+**gen 子命令参数:**
+- `--out` (必需): 输出目录
+- `--count`: 变体文件数,默认 1000
+- `--base-file`: 已有的基础文本文件路径(若指定则不调用 API)
+- `--base-size`: 基础文本目标字符数(通过 API 生成时),默认 400000
+- `--plan`: 使用的 token plan 名称,默认 `minimax_anthropic`
+- `--config`: 配置文件路径,默认 `./tokenplan.toml`
+- `--overwrite`: 覆盖已有输出目录
+
+**工作原理:**为每个变体文件添加唯一语义化 prefix (如 `<!-- [双十一-高性能重构方案#abc12345] -->`),确保每个请求都不会命中 API 缓存。适合大批量生成测试输入。
 
 ### `token_plan_test.py` — 压测运行
 
@@ -115,9 +188,11 @@ plan = "minimax_anthropic"
 
 `gen_inputs.py` 用 `[pregen].plan` 指定的 plan,`token_plan_test.py` 用 `--plan` 指定的 plan。两者互不干扰。
 
+`gen_test_inputs.py` 在生成基础文本时也使用 `--plan` 参数（或通过 `[pregen].plan`），但主要用途是批量生成带唯一 prefix 的变体文件。
+
 ## 输出示例
 
-### pregen 输出
+### gen_inputs.py 输出
 
 ```
 [1/1000] Generated input_00001.txt (98765 chars ≈ 24691 tokens)
@@ -130,7 +205,36 @@ Completed: 1000 files, 0 errors
   Avg tokens/file: 24,808
 ```
 
-### run 输出
+### gen_base_text.py 输出
+
+```
+正在生成基础文本 (目标 400000 字符)...
+
+[OK] 基础文本已生成: base.txt
+   字符数: 401,234
+   预估Token数: ~100,308
+   行数: 1,523
+   约 0.4 MB (文本)
+```
+
+### gen_test_inputs.py 输出
+
+```
+正在生成基础文本(目标约 400000 字符)...
+  生成完成: 401234 字符 (约 100308 tokens)
+
+开始生成 1000 个变体文件...
+  [1/1000] input_00001.txt (401334 字符)
+  [2/1000] input_00002.txt (401289 字符)
+  ...
+  [1000/1000] input_01000.txt (401312 字符)
+
+完成! 共生成 1000 个文件
+  输出目录: ./inputs
+  每个文件大小: ~100328 tokens
+```
+
+### token_plan_test.py 输出
 
 ```
 ========== Token Plan Test Report ==========
