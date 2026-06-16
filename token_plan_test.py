@@ -36,7 +36,7 @@ import os
 from pathlib import Path
 import time
 
-from core import APIClient, ConfigError, get_token_plan, load_config, validate_plan  # noqa: E402  (used in LoadTester type hints)
+from core import ConfigError, get_token_plan, load_config, validate_plan  # noqa: E402
 
 
 class Statistics:

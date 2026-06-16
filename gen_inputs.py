@@ -7,7 +7,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from core import APIClient, ConfigError, get_token_plan, load_config, validate_plan
+from core import ConfigError, get_token_plan, load_config, validate_plan
 
 
 class PromptGenerator:
