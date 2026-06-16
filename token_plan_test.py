@@ -337,6 +337,13 @@ def main():
         default="tokenplan.toml",
         help="Path to tokenplan.toml (default: ./tokenplan.toml)",
     )
+    parser.add_argument(
+        "--cache-mode",
+        choices=["fresh", "full-hit"],
+        default="fresh",
+        help="Cache testing mode: 'fresh' rotates through all inputs (default), "
+             "'full-hit' reuses the same input for all requests"
+    )
 
     args = parser.parse_args()
 
@@ -363,7 +370,7 @@ def main():
     # Build client
     api_client = make_client(plan)
     stats = Statistics()
-    tester = LoadTester(api_client=api_client, stats=stats)
+    tester = LoadTester(api_client=api_client, stats=stats, cache_mode=args.cache_mode)
 
     start_time = datetime.now()
 
