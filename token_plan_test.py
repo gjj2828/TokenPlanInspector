@@ -36,7 +36,7 @@ import os
 from pathlib import Path
 import time
 
-from core import ConfigError, get_token_plan, load_config, validate_plan  # noqa: E402
+from core import ConfigError, get_token_plan, load_config, make_client, validate_plan  # noqa: E402
 
 
 class Statistics:
@@ -197,7 +197,7 @@ class Reporter:
 class LoadTester:
     """Main load testing loop."""
 
-    def __init__(self, api_client: APIClient, stats: Statistics):
+    def __init__(self, api_client, stats: Statistics):
         self.api_client = api_client
         self.stats = stats
 
@@ -289,12 +289,8 @@ def main():
         print(f"Error: {e}")
         sys.exit(1)
 
-    # Build clients
-    api_client = APIClient(
-        base_url=plan["base_url"],
-        auth_token=plan["auth_token"],
-        model=plan["model"],
-    )
+    # Build client
+    api_client = make_client(plan)
     stats = Statistics()
     tester = LoadTester(api_client=api_client, stats=stats)
 
