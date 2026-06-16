@@ -168,7 +168,71 @@ class InputPregen:
 
 class Statistics:
     """Collects and aggregates statistics during load testing."""
-    pass
+
+    def __init__(self):
+        self.total_requests = 0
+        self.successful_requests = 0
+        self.failed_requests = 0
+        self.total_input_tokens = 0
+        self.total_output_tokens = 0
+        self.latencies = []
+        self.error_codes = {}
+        self.first_error_request_id = None
+        self.first_error_details = None
+
+    def record_success(self, input_tokens: int, output_tokens: int, latency: float) -> None:
+        self.total_requests += 1
+        self.successful_requests += 1
+        self.total_input_tokens += input_tokens
+        self.total_output_tokens += output_tokens
+        self.latencies.append(latency)
+
+    def record_error(self, request_id: int, status_code: int, message: str) -> None:
+        self.total_requests += 1
+        self.failed_requests += 1
+        self.error_codes[status_code] = self.error_codes.get(status_code, 0) + 1
+        if self.first_error_request_id is None:
+            self.first_error_request_id = request_id
+            self.first_error_details = {
+                "request_id": request_id,
+                "status_code": status_code,
+                "message": message,
+            }
+
+    def get_success_rate(self) -> float:
+        if self.total_requests == 0:
+            return 0.0
+        return (self.successful_requests / self.total_requests) * 100
+
+    def get_total_tokens(self) -> int:
+        return self.total_input_tokens + self.total_output_tokens
+
+    def get_avg_tokens_per_request(self) -> float:
+        if self.total_requests == 0:
+            return 0.0
+        return self.get_total_tokens() / self.total_requests
+
+    def get_avg_latency(self) -> float:
+        if not self.latencies:
+            return 0.0
+        return sum(self.latencies) / len(self.latencies)
+
+    def get_median_latency(self) -> float:
+        return self.get_percentile_latency(50)
+
+    def get_percentile_latency(self, p: int) -> float:
+        if not self.latencies:
+            return 0.0
+        sorted_lat = sorted(self.latencies)
+        n = len(sorted_lat)
+        if n == 1:
+            return sorted_lat[0]
+        rank = (p / 100) * (n - 1)
+        lower = int(rank)
+        fraction = rank - lower
+        if lower + 1 >= n:
+            return sorted_lat[-1]
+        return sorted_lat[lower] + fraction * (sorted_lat[lower + 1] - sorted_lat[lower])
 
 
 class Reporter:
