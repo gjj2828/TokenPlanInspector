@@ -99,9 +99,18 @@ class AnthropicMessagesClient:
             cache_creation_tokens = getattr(resp.usage, 'cache_creation_input_tokens', 0) or 0
             cache_read_tokens = getattr(resp.usage, 'cache_read_input_tokens', 0) or 0
 
+            # Extract text content, handling both TextBlock and ThinkingBlock
+            content_text = ""
+            if resp.content:
+                for block in resp.content:
+                    if hasattr(block, 'text'):  # TextBlock
+                        content_text = block.text
+                        break
+                    # Skip ThinkingBlock (has .thinking attribute instead)
+
             return {
                 "status_code": 200,
-                "content": resp.content[0].text if resp.content else "",
+                "content": content_text,
                 "input_tokens": resp.usage.input_tokens,
                 "output_tokens": resp.usage.output_tokens,
                 "cache_creation_input_tokens": cache_creation_tokens,
