@@ -146,11 +146,33 @@ python token_plan_test.py \
 - `--plan` (必需,无默认): token plan 名,对应 `tokenplan.toml` 中 `[token_plans.<name>]` 段
 - `--max`: 最大请求数,默认 100
 - `--max-tokens`: 输出 token 上限,默认 2048
+- `--cache-mode`: Cache 测试模式,可选值:
+  - `fresh`(默认): 轮询所有输入文件,每次请求使用不同的 input
+  - `full-hit`: 所有请求重复使用第一个文件,测试 cache hit 场景
 - `--config`: 配置文件路径,默认 `./tokenplan.toml`
 
 **API 配置**:全部从配置文件的 `[token_plans.<--plan>]` 段读取。**没有任何默认值**——必须显式指定 plan,避免误测。
 
 **中断处理:** 按 `Ctrl+C` 可随时中断测试。程序会优雅退出并基于已完成的请求生成统计报告，不会显示堆栈跟踪。
+
+**测试 cache hit:**
+
+```bash
+# 测试 cache hit 模式（重复使用同一个 input）
+python token_plan_test.py --inputs ./inputs --plan my_plan --max 100 --cache-mode full-hit
+```
+
+**对比 fresh vs cache hit:**
+
+```bash
+# 1. 测试 fresh 模式
+python token_plan_test.py --inputs ./inputs --plan my_plan --max 50 --cache-mode fresh
+
+# 2. 测试 full-hit 模式
+python token_plan_test.py --inputs ./inputs --plan my_plan --max 50 --cache-mode full-hit
+
+# 对比两次测试的 Latency 和 Cache hit 统计
+```
 
 ## Token Plan 配置
 
