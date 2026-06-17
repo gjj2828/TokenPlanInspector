@@ -149,6 +149,7 @@ python token_plan_test.py \
 - `--cache-mode`: Cache 测试模式,可选值:
   - `fresh`(默认): 轮询所有输入文件,每次请求使用不同的 input
   - `full-hit`: 所有请求重复使用第一个文件,测试 cache hit 场景
+- `--token-info`: 打印 API 返回的原始 token 信息(调试用),默认关闭
 - `--config`: 配置文件路径,默认 `./tokenplan.toml`
 
 **API 配置**:全部从配置文件的 `[token_plans.<--plan>]` 段读取。**没有任何默认值**——必须显式指定 plan,避免误测。
@@ -173,6 +174,16 @@ python token_plan_test.py --inputs ./inputs --plan my_plan --max 50 --cache-mode
 
 # 对比两次测试的 Latency 和 Cache hit 统计
 ```
+
+**调试 token 统计问题:**
+
+```bash
+# 对比不同 plan 的 API 返回 token 数据结构
+python token_plan_test.py --inputs ./inputs --plan m2_7_completions --max 3 --cache-mode full-hit --token-info
+python token_plan_test.py --inputs ./inputs --plan agnes --max 3 --cache-mode full-hit --token-info
+```
+
+`--token-info` 会打印 API 返回的完整 `usage` 对象信息(输出到 stderr),帮助排查为何某个 plan 没有 cache 统计。
 
 ## Token Plan 配置
 
