@@ -149,7 +149,7 @@ python token_plan_test.py \
 - `--cache-mode`: Cache 测试模式,可选值:
   - `fresh`(默认): 轮询所有输入文件,每次请求使用不同的 input
   - `full-hit`: 所有请求重复使用第一个文件,测试 cache hit 场景
-- `--token-info`: 打印 API 返回的原始 token 信息(调试用),默认关闭
+- `--token-info`: 打印 API 返回的完整 `usage` 对象结构(调试用,输出到 stderr),默认关闭
 - `--config`: 配置文件路径,默认 `./tokenplan.toml`
 
 **API 配置**:全部从配置文件的 `[token_plans.<--plan>]` 段读取。**没有任何默认值**——必须显式指定 plan,避免误测。
@@ -177,13 +177,15 @@ python token_plan_test.py --inputs ./inputs --plan my_plan --max 50 --cache-mode
 
 **调试 token 统计问题:**
 
+如果某个 plan 在 full-hit 模式下没有 cache 统计,可以用 `--token-info` 打印 API 返回的完整 `usage` 对象,对比两个 plan 的数据结构差异:
+
 ```bash
-# 对比不同 plan 的 API 返回 token 数据结构
-python token_plan_test.py --inputs ./inputs --plan m2_7_completions --max 3 --cache-mode full-hit --token-info
-python token_plan_test.py --inputs ./inputs --plan agnes --max 3 --cache-mode full-hit --token-info
+# 对比 plan A 和 plan B 的 API 返回 token 数据结构
+python token_plan_test.py --inputs ./inputs --plan my_plan_a --max 3 --cache-mode full-hit --token-info
+python token_plan_test.py --inputs ./inputs --plan my_plan_b --max 3 --cache-mode full-hit --token-info
 ```
 
-`--token-info` 会打印 API 返回的完整 `usage` 对象信息(输出到 stderr),帮助排查为何某个 plan 没有 cache 统计。
+debug 输出会写到 stderr(不会混入正常的请求日志),便于重定向查看。
 
 ## Token Plan 配置
 
