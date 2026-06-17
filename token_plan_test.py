@@ -231,10 +231,11 @@ class Reporter:
 class LoadTester:
     """Main load testing loop."""
 
-    def __init__(self, api_client, stats: Statistics, cache_mode: str = "fresh"):
+    def __init__(self, api_client, stats: Statistics, cache_mode: str = "fresh", token_info: bool = False):
         self.api_client = api_client
         self.stats = stats
         self.cache_mode = cache_mode
+        self.token_info = token_info
 
     def run(self, input_dir: str, max_requests: int):
         """Execute load test."""
@@ -268,7 +269,7 @@ class LoadTester:
             content = input_file.read_text(encoding='utf-8')
 
             # Call API
-            result = self.api_client.call(content)
+            result = self.api_client.call(content, token_info=self.token_info)
 
             # Record result
             if result['status_code'] == 200:
@@ -359,6 +360,11 @@ def main():
         help="Cache testing mode: 'fresh' rotates through all inputs (default), "
              "'full-hit' reuses the same input for all requests"
     )
+    parser.add_argument(
+        "--token-info",
+        action="store_true",
+        help="Print raw API token info (input_tokens, output_tokens, cache tokens) for debugging"
+    )
 
     args = parser.parse_args()
 
@@ -385,7 +391,7 @@ def main():
     # Build client
     api_client = make_client(plan)
     stats = Statistics()
-    tester = LoadTester(api_client=api_client, stats=stats, cache_mode=args.cache_mode)
+    tester = LoadTester(api_client=api_client, stats=stats, cache_mode=args.cache_mode, token_info=args.token_info)
 
     start_time = datetime.now()
 

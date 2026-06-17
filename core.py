@@ -85,7 +85,7 @@ class AnthropicMessagesClient:
         self.model = model
         self._client = Anthropic(api_key=api_key, base_url=base_url)
 
-    def call(self, prompt: str, max_tokens: int = 2048) -> dict:
+    def call(self, prompt: str, max_tokens: int = 2048, token_info: bool = False) -> dict:
         import time
         from anthropic import APIStatusError
         start = time.time()
@@ -95,6 +95,22 @@ class AnthropicMessagesClient:
                 max_tokens=max_tokens,
                 messages=[{"role": "user", "content": prompt}],
             )
+
+            if token_info:
+                try:
+                    print(f"\n=== DEBUG: API Response Token Info for model '{self.model}' ===", file=sys.stderr)
+                    print(f"resp.usage type: {type(resp.usage)}", file=sys.stderr)
+                    print(f"resp.usage: {resp.usage}", file=sys.stderr)
+                    if hasattr(resp.usage, '__dict__'):
+                        print(f"resp.usage.__dict__: {resp.usage.__dict__}", file=sys.stderr)
+                    print(f"input_tokens: {resp.usage.input_tokens}", file=sys.stderr)
+                    print(f"output_tokens: {resp.usage.output_tokens}", file=sys.stderr)
+                    print(f"cache_creation_input_tokens: {getattr(resp.usage, 'cache_creation_input_tokens', 0)}", file=sys.stderr)
+                    print(f"cache_read_input_tokens: {getattr(resp.usage, 'cache_read_input_tokens', 0)}", file=sys.stderr)
+                    print("=== END DEBUG ===\n", file=sys.stderr)
+                except Exception as dbg_e:
+                    print(f"[debug print failed: {dbg_e}]", file=sys.stderr)
+
             # Extract cache-related token counts
             cache_creation_tokens = getattr(resp.usage, 'cache_creation_input_tokens', 0) or 0
             cache_read_tokens = getattr(resp.usage, 'cache_read_input_tokens', 0) or 0
@@ -145,7 +161,7 @@ class OpenAICompletionsClient:
         self.model = model
         self._client = OpenAI(api_key=api_key, base_url=base_url)
 
-    def call(self, prompt: str, max_tokens: int = 2048) -> dict:
+    def call(self, prompt: str, max_tokens: int = 2048, token_info: bool = False) -> dict:
         import time
         from openai import APIStatusError
         start = time.time()
@@ -155,6 +171,7 @@ class OpenAICompletionsClient:
                 max_tokens=max_tokens,
                 messages=[{"role": "user", "content": prompt}],
             )
+
             # OpenAI's prompt_tokens is the TOTAL input (including any cached prefix).
             # Cached portion lives at usage.prompt_tokens_details.cached_tokens.
             # We normalize to the same "fresh only" semantics as AnthropicMessagesClient
@@ -164,6 +181,37 @@ class OpenAICompletionsClient:
                 getattr(prompt_tokens_details, "cached_tokens", 0) or 0
             )
             fresh_input_tokens = max(0, resp.usage.prompt_tokens - cache_read_tokens)
+
+            if token_info:
+                try:
+                    # === DEBUG: Print raw API response token structure ===
+                    print(f"\n=== DEBUG: API Response Token Info for model '{self.model}' ===", file=sys.stderr)
+                    print(f"resp.usage type: {type(resp.usage)}", file=sys.stderr)
+                    print(f"resp.usage: {resp.usage}", file=sys.stderr)
+
+                    # Print all attributes of usage object
+                    if hasattr(resp.usage, '__dict__'):
+                        print(f"resp.usage.__dict__: {resp.usage.__dict__}", file=sys.stderr)
+
+                    # Check specific fields
+                    print(f"prompt_tokens: {resp.usage.prompt_tokens}", file=sys.stderr)
+                    print(f"completion_tokens: {resp.usage.completion_tokens}", file=sys.stderr)
+
+                    print(f"prompt_tokens_details: {prompt_tokens_details}", file=sys.stderr)
+                    print(f"prompt_tokens_details type: {type(prompt_tokens_details)}", file=sys.stderr)
+
+                    if prompt_tokens_details is not None:
+                        if hasattr(prompt_tokens_details, '__dict__'):
+                            print(f"prompt_tokens_details.__dict__: {prompt_tokens_details.__dict__}", file=sys.stderr)
+                        cached_tokens = getattr(prompt_tokens_details, "cached_tokens", None)
+                        print(f"prompt_tokens_details.cached_tokens: {cached_tokens}", file=sys.stderr)
+
+                    print(f"cache_read_tokens (extracted): {cache_read_tokens}", file=sys.stderr)
+                    print(f"fresh_input_tokens (calculated): {fresh_input_tokens}", file=sys.stderr)
+                    print("=== END DEBUG ===\n", file=sys.stderr)
+                except Exception as dbg_e:
+                    print(f"[debug print failed: {dbg_e}]", file=sys.stderr)
+
             return {
                 "status_code": 200,
                 "content": resp.choices[0].message.content or "",
